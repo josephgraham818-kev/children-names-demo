@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+
+        .form-section {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            padding: 40px;
+            background: #f8f9fa;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .result-image-container {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .result img {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            display: block;
+        }
+
+        .image-export-section {
+            margin: 10px 0 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .image-export-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .image-export-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .image-export-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s;
+            position: relative;
+            min-width: 100px;
+        }
+
+        .image-export-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .image-export-btn.png {
+            background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%);
+            color: white;
+        }
+
+        .image-export-btn.jpg {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .image-export-btn.bmp {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .image-export-btn.pdf {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .export-tooltip {
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .image-export-btn:hover .export-tooltip {
+            opacity: 1;
+        }
+
+        .error {
+            display: none;
+            padding: 20px;
+            background: #ff6b6b;
+            color: white;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .examples h3 {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .example-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .example-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+            border-color: #e0e0e0;
+        }
+
+        .example-item.selected {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-color: #667eea;
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .example-item.selected .example-theme {
+            color: #667eea;
+        }
+
+        .example-item.selected .example-title {
+            color: #555;
+        }
+
+        .example-theme {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .example-title {
+            color: #666;
+        }
+
+        .api-config {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border: 2px dashed #ddd;
+        }
+
+        .api-config h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+        }
+
+        .api-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .api-input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .api-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .api-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .api-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .api-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .api-btn.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .api-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .api-status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            display: none;
+        }
+
+        .api-status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .api-status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .api-status.testing {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .api-key-display {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #666;
+            word-break: break-all;
+        }
+
+        .api-key-display span {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .words-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .words-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .words-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        /* 导出时使用的样式 */
+        @media print {
+            .image-export-section {
+                display: none !important;
+            }
+        }
+
+        .word-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .word-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .word-card.playing {
+            animation: pulse 0.5s ease-in-out;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-color: #667eea;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .word-pinyin {
+            font-size: 1.1em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .word-hanzi {
+            font-size: 1.8em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .word-audio-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+
+        .word-card:hover .word-audio-icon {
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        .word-category {
+            margin-top: 20px;
+        }
+
+        .word-category h4 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            padding-left: 10px;
+            border-left: 3px solid #667eea;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .form-section {
+                padding: 20px;
+            }
+
+            .container {
+                border-radius: 10px;
+            }
+
+            .api-buttons {
+                flex-direction: column;
+            }
+        }
+
+        .export-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .export-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .export-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .export-btn.png {
+            background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%);
+            color: white;
+        }
+
+        .export-btn.jpg {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .export-btn.bmp {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .export-btn.pdf {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .export-icon {
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 600px) {
+            .export-buttons {
+                flex-direction: column;
+            }
+
+            .export-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 儿童识字小报生成器</h1>
+            <p>为5-9岁儿童创建有趣的识字学习小报</p>
+        </div>
+
+        <div class="form-section">
+            <form id="generateForm">
+                <div class="form-group">
+                    <label for="theme">📚 主题/场景</label>
+                    <input type="text" id="theme" name="theme" placeholder="例如：超市、医院、公园、学校..." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="title">📝 小报标题</label>
+                    <input type="text" id="title" name="title" placeholder="例如：《走进超市》《快乐医院》" required>
+                </div>
+
+                <button type="submit" class="generate-btn">
+                    🚀 生成识字小报
+                </button>
+            </form>
+
+            <div class="api-config">
+                <h3>🔑 API 配置</h3>
+                <div class="api-input-group">
+                    <input type="password" id="apiKeyInput" placeholder="请输入您的 Nano Banana Pro API Key">
+                </div>
+                <div class="api-buttons">
+                    <button class="api-btn primary" onclick="saveApiKey()">保存 API Key</button>
+                    <button class="api-btn secondary" onclick="testApiConnection()">测试连接</button>
+                </div>
+                <div id="apiStatus" class="api-status"></div>
+                <div id="apiKeyDisplay" class="api-key-display" style="display: none;">
+                    当前API Key: <span></span>
+                </div>
+            </div>
+
+            <div class="examples">
+                <h3>💡 主题</h3>
+                <div class="example-item" onclick="fillExample('超市', '走进超市')">
+                    <span class="example-theme">超市</span>
+                    <span class="example-title">《走进超市》</span>
+                </div>
+                <div class="example-item" onclick="fillExample('医院', '快乐医院')">
+                    <span class="example-theme">医院</span>
+                    <span class="example-title">《快乐医院》</span>
+                </div>
+                <div class="example-item" onclick="fillExample('公园', '美丽的公园')">
+                    <span class="example-theme">公园</span>
+                    <span class="example-title">《美丽的公园》</span>
+                </div>
+                <div class="example-item" onclick="fillExample('动物园', '动物园探险')">
+                    <span class="example-theme">动物园</span>
+                    <span class="example-title">《动物园探险》</span>
+                </div>
+                <div class="example-item" onclick="fillExample('学校', '我的学校')">
+                    <span class="example-theme">学校</span>
+                    <span class="example-title">《我的学校》</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在生成识字小报，请稍候...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <h2>🎉 生成的识字小报</h2>
+            <div class="result-image-container">
+                <img id="resultImage" src="" alt="生成的识字小报">
+            </div>
+            <div class="image-export-section" id="imageExportSection" style="display: none;">
+                <h3>💾 导出小报</h3>
+                <div class="image-export-buttons">
+                    <button class="image-export-btn png" onclick="exportImage('png')">
+                        <span>🖼️</span>
+                        <span>PNG</span>
+                    </button>
+                    <button class="image-export-btn jpg" onclick="exportImage('jpg')">
+                        <span>📷</span>
+                        <span>JPG</span>
+                    </button>
+                    <button class="image-export-btn bmp" onclick="exportImage('bmp')">
+                        <span>🎨</span>
+                        <span>BMP</span>
+                    </button>
+                    <button class="image-export-btn pdf" onclick="exportPDF()">
+                        <span>📄</span>
+                        <span>PDF</span>
+                    </button>
+                </div>
+            </div>
+            <div class="words-section" id="wordsSection" style="display: none;">
+                <h3>🔊 点击词汇听发音</h3>
+                <div class="word-category">
+                    <h4>核心角色与设施</h4>
+                    <div class="words-grid" id="coreWordsGrid"></div>
+                </div>
+                <div class="word-category">
+                    <h4>常见物品/工具</h4>
+                    <div class="words-grid" id="itemsWordsGrid"></div>
+                </div>
+                <div class="word-category">
+                    <h4>环境与装饰</h4>
+                    <div class="words-grid" id="envWordsGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 主题相关的词汇库
+        const themeWords = {
+            '超市': {
+                core: ['shōu yín yuán 收银员', 'huò jià 货架', 'tuī chē 推车', 'shāng pǐn 商品'],
+                items: ['píng guǒ 苹果', 'niú nǎi 牛奶', 'miàn bāo 面包', 'qiāo kè lì 巧克力', 'yá gāo 牙膏', 'shuǐ guǒ 水果', 'shū cài 蔬菜', 'wǎn 碗', 'kuài zi 筷子'],
+                env: ['chū kǒu 出口', 'rù kǒu 入口', 'dēng 灯', 'qiáng 墙', 'mén 门']
+            },
+            '医院': {
+                core: ['yī shēng 医生', 'hù shì 护士', 'bìng rén 病人', 'yào 药'],
+                items: ['tǐ wēn jì 体温计', 'zhēn 针', 'bēng dài 绷带', 'yà xiàn 牙龈', 'tīng zhě 听诊器', 'chuáng 床', 'shǒu shù shǒu shù 手术', 'yī liào yī liáo 医疗'],
+                env: ['jí zhěn shì 急诊室', 'guà hào chù 挂号处', 'yào fáng 药房', 'dēng 灯', 'mén 门']
+            },
+            '公园': {
+                core: ['huā 花朵', 'shù 树木', 'cǎo 草地', 'niǎo 鸟儿'],
+                items: ['huáng huā 黄花', 'hóng huā 红花', 'lán huā 蓝花', 'yǐ zi 椅子', 'qiāo qiāo qiáo 翘翘板', 'huá tī 滑梯', 'qiū qiān 秋千', 'tíē zhēng 贴纸'],
+                env: ['lù 路', 'shíǐzi 石子', 'hé 河流', 'qiáo 桥', 'dēng 灯']
+            },
+            '学校': {
+                core: ['lǎo shī 老师', 'xué shēng 学生', 'jiǎng táng 讲堂', 'zhuō zi 桌子'],
+                items: ['shū 书', 'bǐ 笔', 'běn zi 本子', 'bái bái hēi bái bái hēi 黑白', 'bàn gōng bǎn 办公板', 'zhǐ 纸', 'cì dài 磁带', 'diàn nǎo 电脑'],
+                env: ['jiào shì 教室', 'cāo chǎng 操场', 'tú shū guǎn 图书馆', 'shí táng 食堂', 'cè suǒ 厕所']
+            },
+            '动物园': {
+                core: ['hóu zi 猴子', 'dà xiàng 大象', 'lǎo hǔ 老虎', 'niǎo niǎo 鸟鸟'],
+                items: ['cháng jǐng lù 长颈鹿', 'xióng māo 熊猫', 'shī zi 狮子', 'dà xióng māo 大熊猫', 'kǒng què 孔雀', 'luò tuo 骆驼', 'qǐ é 企鹅', 'hé mǎ 河马'],
+                env: ['lóng zi 笼子', 'shuǐ chí 水池', 'shù 树', 'shí tou 石头', 'cǎo 草']
+            }
+        };
+
+        // API配置
+        const API_CONFIG = {
+            baseUrl: 'https://api.kie.ai/api/v1/jobs',
+            apiKey: '', // 用户需要输入API密钥
+            model: 'nano-banana-pro'
+        };
+
+        // 初始化 - 从localStorage读取API Key
+        function initializeApiKey() {
+            const savedApiKey = localStorage.getItem('nanoBananaApiKey');
+            if (savedApiKey) {
+                API_CONFIG.apiKey = savedApiKey;
+                updateApiKeyDisplay(savedApiKey);
+            }
+        }
+
+        // 保存API Key
+        function saveApiKey() {
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const apiKey = apiKeyInput.value.trim();
+
+            if (!apiKey) {
+                showApiStatus('请输入API Key', 'error');
+                return;
+            }
+
+            // 保存到内存和localStorage
+            API_CONFIG.apiKey = apiKey;
+            localStorage.setItem('nanoBananaApiKey', apiKey);
+
+            // 更新显示
+            updateApiKeyDisplay(apiKey);
+            showApiStatus('API Key 保存成功！', 'success');
+
+            // 清空输入框
+            apiKeyInput.value = '';
+        }
+
+        // 更新API Key显示
+        function updateApiKeyDisplay(apiKey) {
+            const displayEl = document.getElementById('apiKeyDisplay');
+            const spanEl = displayEl.querySelector('span');
+
+            // 只显示前8位和后4位，中间用***代替
+            const maskedKey = apiKey.length > 12
+                ? apiKey.substring(0, 8) + '***' + apiKey.substring(apiKey.length - 4)
+                : apiKey;
+
+            spanEl.textContent = maskedKey;
+            displayEl.style.display = 'block';
+        }
+
+        // 显示API状态
+        function showApiStatus(message, type) {
+            const statusEl = document.getElementById('apiStatus');
+            statusEl.textContent = message;
+            statusEl.className = `api-status ${type}`;
+            statusEl.style.display = 'block';
+
+            // 3秒后自动隐藏成功消息
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // 测试API连接
+        async function testApiConnection() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim() || API_CONFIG.apiKey;
+
+            if (!apiKey) {
+                showApiStatus('请先输入API Key', 'error');
+                return;
+            }
+
+            showApiStatus('正在测试连接...', 'testing');
+
+            try {
+                // 创建一个测试任务
+                const testResponse = await fetch(`${API_CONFIG.baseUrl}/createTask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: API_CONFIG.model,
+                        input: {
+                            prompt: 'Test connection',
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                if (testResponse.ok) {
+                    const data = await testResponse.json();
+                    if (data.code === 200) {
+                        showApiStatus('✅ API连接成功！', 'success');
+
+                        // 如果是测试新的API Key，询问是否保存
+                        const inputApiKey = document.getElementById('apiKeyInput').value.trim();
+                        if (inputApiKey && inputApiKey !== API_CONFIG.apiKey) {
+                            if (confirm('API Key验证成功，是否保存？')) {
+                                saveApiKey();
+                            }
+                        }
+                    } else {
+                        showApiStatus(`❌ API错误: ${data.msg || '未知错误'}`, 'error');
+                    }
+                } else {
+                    let errorMessage = `连接失败 (${testResponse.status})`;
+                    if (testResponse.status === 401) {
+                        errorMessage = '❌ API Key 无效，请检查';
+                    } else if (testResponse.status === 402) {
+                        errorMessage = '❌ 账户余额不足';
+                    } else if (testResponse.status === 429) {
+                        errorMessage = '❌ 请求过于频繁，请稍后再试';
+                    }
+                    showApiStatus(errorMessage, 'error');
+                }
+            } catch (error) {
+                console.error('Test connection error:', error);
+                showApiStatus('❌ 网络错误，请检查网络连接', 'error');
+            }
+        }
+
+        // 填充示例
+        function fillExample(theme, title) {
+            // 设置输入框值
+            document.getElementById('theme').value = theme;
+            document.getElementById('title').value = title;
+
+            // 更新选中状态
+            updateThemeSelection(theme);
+        }
+
+        // 更新主题选中状态
+        function updateThemeSelection(selectedTheme) {
+            // 获取所有主题项
+            const themeItems = document.querySelectorAll('.example-item');
+
+            // 移除所有选中状态
+            themeItems.forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            // 找到并添加选中状态
+            themeItems.forEach(item => {
+                const themeText = item.querySelector('.example-theme').textContent;
+                if (themeText === selectedTheme) {
+                    item.classList.add('selected');
+                }
+            });
+        }
+
+        // 监听主题输入框变化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApiKey();
+
+            // 监听主题输入
+            const themeInput = document.getElementById('theme');
+            themeInput.addEventListener('input', function() {
+                const currentTheme = this.value.trim();
+                if (currentTheme) {
+                    // 检查是否匹配预设主题
+                    const presetThemes = ['超市', '医院', '公园', '动物园', '学校'];
+                    if (presetThemes.includes(currentTheme)) {
+                        updateThemeSelection(currentTheme);
+                    } else {
+                        // 如果不匹配，清除选中状态
+                        document.querySelectorAll('.example-item').forEach(item => {
+                            item.classList.remove('selected');
+                        });
+                    }
+                } else {
+                    // 清空时清除所有选中状态
+                    document.querySelectorAll('.example-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                }
+            });
+        });
+
+        // 生成提示词
+        function generatePrompt(theme, title) {
+            // 获取主题相关词汇
+            const words = themeWords[theme] || generateGenericWords(theme);
+
+            return `请生成一张儿童识字小报《${theme}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：《${title}》
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 ${theme} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「${theme}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1.  **核心区域 A（主要对象）**：表现 ${theme} 的核心活动。
+2.  **核心区域 B（配套设施）**：展示相关的工具或物品。
+3.  **核心区域 C（环境背景）**：体现环境特征（如墙面、指示牌等）。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 ${theme} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单（Generated Content）
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+**1. 核心角色与设施：**
+${words.core.map(word => `- ${word}`).join('\n')}
+
+**2. 常见物品/工具：**
+${words.items.map(word => `- ${word}`).join('\n')}
+
+**3. 环境与装饰：**
+${words.env.map(word => `- ${word}`).join('\n')}
+
+*(注意：画面中的物体数量不限于此，但以上列表必须作为重点描绘对象)*
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+        }
+
+        // 生成通用词汇（当主题不在预设中时）
+        function generateGenericWords(theme) {
+            return {
+                core: ['rén 人', 'wù 物', 'dì diǎn 地点', 'huó dòng 活动'],
+                items: ['dōng xi 东西', 'gōng jù 工具', 'wén jù 文具', 'wán jù 玩具'],
+                env: ['zhuō zi 桌子', 'yǐ zi 椅子', 'mén 门', 'chuāng 窗']
+            };
+        }
+
+        // 创建生成任务
+        async function createTask(prompt) {
+            const response = await fetch(`${API_CONFIG.baseUrl}/createTask`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_CONFIG.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: API_CONFIG.model,
+                    input: {
+                        prompt: prompt,
+                        aspect_ratio: '3:4', // 竖版A4比例
+                        resolution: '2K',
+                        output_format: 'png'
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`创建任务失败: ${response.status} ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            if (data.code !== 200) {
+                throw new Error(data.msg || '创建任务失败');
+            }
+
+            return data.data.taskId;
+        }
+
+        // 查询任务状态
+        async function queryTask(taskId) {
+            const response = await fetch(`${API_CONFIG.baseUrl}/recordInfo?taskId=${taskId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_CONFIG.apiKey}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`查询任务失败: ${response.status} ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            if (data.code !== 200) {
+                throw new Error(data.msg || '查询任务失败');
+            }
+
+            return data.data;
+        }
+
+        // 轮询任务状态直到完成
+        async function pollTask(taskId) {
+            while (true) {
+                const task = await queryTask(taskId);
+
+                if (task.state === 'success') {
+                    const result = JSON.parse(task.resultJson);
+                    return result.resultUrls[0];
+                } else if (task.state === 'fail') {
+                    throw new Error(task.failMsg || '生成失败');
+                }
+
+                // 等待3秒后再查询
+                await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = message;
+            errorEl.classList.add('active');
+        }
+
+        // 隐藏错误信息
+        function hideError() {
+            const errorEl = document.getElementById('error');
+            errorEl.classList.remove('active');
+        }
+
+        // 显示结果
+        function showResult(imageUrl, theme, title) {
+            const resultEl = document.getElementById('result');
+            const imageEl = document.getElementById('resultImage');
+            const wordsSection = document.getElementById('wordsSection');
+            const imageExportSection = document.getElementById('imageExportSection');
+
+            imageEl.src = imageUrl;
+            resultEl.classList.add('active');
+
+            // 显示词汇列表
+            displayWordsList(theme, title);
+
+            // 显示导出区域
+            imageExportSection.style.display = 'block';
+        }
+
+        // 显示词汇列表
+        function displayWordsList(theme, title) {
+            const wordsSection = document.getElementById('wordsSection');
+            const words = themeWords[theme] || generateGenericWords(theme);
+
+            // 清空现有内容
+            document.getElementById('coreWordsGrid').innerHTML = '';
+            document.getElementById('itemsWordsGrid').innerHTML = '';
+            document.getElementById('envWordsGrid').innerHTML = '';
+
+            // 添加核心词汇
+            words.core.forEach(word => {
+                createWordCard(word, 'coreWordsGrid');
+            });
+
+            // 添加物品词汇
+            words.items.forEach(word => {
+                createWordCard(word, 'itemsWordsGrid');
+            });
+
+            // 添加环境词汇
+            words.env.forEach(word => {
+                createWordCard(word, 'envWordsGrid');
+            });
+
+            // 显示词汇区域
+            wordsSection.style.display = 'block';
+        }
+
+        // 隐藏结果
+        function hideResult() {
+            const resultEl = document.getElementById('result');
+            const wordsSection = document.getElementById('wordsSection');
+            const imageExportSection = document.getElementById('imageExportSection');
+
+            resultEl.classList.remove('active');
+            wordsSection.style.display = 'none';
+            imageExportSection.style.display = 'none';
+        }
+
+        // 创建词汇卡片
+        function createWordCard(word, gridId) {
+            const grid = document.getElementById(gridId);
+            const card = document.createElement('div');
+            card.className = 'word-card';
+
+            // 解析词汇格式（拼音 汉字）
+            const parts = word.split(' ');
+            const pinyin = parts.slice(0, -1).join(' ');
+            const hanzi = parts[parts.length - 1];
+
+            card.innerHTML = `
+                <div class="word-audio-icon">🔊</div>
+                <div class="word-pinyin">${pinyin}</div>
+                <div class="word-hanzi">${hanzi}</div>
+            `;
+
+            // 添加点击事件
+            card.addEventListener('click', () => {
+                playWord(hanzi, card);
+            });
+
+            grid.appendChild(card);
+        }
+
+        // 播放词语发音
+        function playWord(hanzi, cardElement) {
+            // 添加播放动画
+            cardElement.classList.add('playing');
+
+            // 使用Web Speech API
+            if ('speechSynthesis' in window) {
+                // 取消之前的播放
+                window.speechSynthesis.cancel();
+
+                // 创建语音实例 - 朗读中文词语
+                const utterance = new SpeechSynthesisUtterance(hanzi);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8; // 适中的语速
+                utterance.pitch = 1; // 正常音调
+                utterance.volume = 1;
+
+                // 播放两次
+                let playCount = 0;
+                const playTwice = () => {
+                    if (playCount < 2) {
+                        window.speechSynthesis.speak(utterance);
+                        playCount++;
+                        setTimeout(playTwice, 1000); // 间隔1000毫秒
+                    } else {
+                        // 移除播放动画
+                        cardElement.classList.remove('playing');
+                    }
+                };
+
+                playTwice();
+
+                // 备用：如果语音合成失败，3秒后移除动画
+                setTimeout(() => {
+                    cardElement.classList.remove('playing');
+                }, 3000);
+
+            } else {
+                // 浏览器不支持语音合成
+                alert('您的浏览器不支持语音功能，请使用Chrome、Safari或Edge浏览器。');
+                cardElement.classList.remove('playing');
+            }
+        }
+
+        // 显示/隐藏加载状态
+        function setLoading(isLoading) {
+            const loadingEl = document.getElementById('loading');
+            const generateBtn = document.querySelector('.generate-btn');
+
+            if (isLoading) {
+                loadingEl.classList.add('active');
+                generateBtn.disabled = true;
+                generateBtn.textContent = '生成中...';
+                hideError();
+                hideResult();
+            } else {
+                loadingEl.classList.remove('active');
+                generateBtn.disabled = false;
+                generateBtn.textContent = '🚀 生成识字小报';
+            }
+        }
+
+        // 处理表单提交
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // 获取用户输入
+            const theme = document.getElementById('theme').value.trim();
+            const title = document.getElementById('title').value.trim();
+
+            if (!theme || !title) {
+                showError('请填写主题和标题');
+                return;
+            }
+
+            // 检查API密钥
+            if (!API_CONFIG.apiKey) {
+                // 聚焦到API Key输入框
+                document.getElementById('apiKeyInput').focus();
+                showError('请先配置 API Key');
+                return;
+            }
+
+            setLoading(true);
+
+            try {
+                // 生成提示词
+                const prompt = generatePrompt(theme, title);
+                console.log('Generated prompt:', prompt);
+
+                // 创建任务
+                const taskId = await createTask(prompt);
+                console.log('Task created:', taskId);
+
+                // 轮询任务状态
+                const imageUrl = await pollTask(taskId);
+                console.log('Image generated:', imageUrl);
+
+                // 显示结果
+                showResult(imageUrl, theme, title);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('生成失败：' + error.message);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // 导出完整内容 - 简化版
+        async function exportImage(format) {
+            const resultSection = document.getElementById('result');
+            const img = document.getElementById('resultImage');
+
+            if (!img.src || img.src === '') {
+                showError('没有可导出的内容');
+                return;
+            }
+
+            // 显示加载状态
+            const btn = event.target.closest('.image-export-btn');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '⏳ 导出中...';
+            btn.disabled = true;
+
+            try {
+                // 临时隐藏导出按钮区域
+                const exportSection = document.getElementById('imageExportSection');
+                const originalDisplay = exportSection.style.display;
+                exportSection.style.display = 'none';
+
+                // 确保词汇列表可见
+                const wordsSection = document.getElementById('wordsSection');
+                const wordsVisible = wordsSection.style.display !== 'none';
+                if (!wordsVisible) {
+                    wordsSection.style.display = 'block';
+                }
+
+                // 等待DOM更新
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                // 创建一个新的HTML文档
+                const printWindow = window.open('', '_blank');
+                if (!printWindow) {
+                    throw new Error('无法打开新窗口，请检查浏览器弹窗设置');
+                }
+
+                // 构建导出内容的HTML
+                const exportContent = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>识字小报</title>
+                        <style>
+                            body {
+                                font-family: Arial, sans-serif;
+                                padding: 20px;
+                                background: white;
+                                margin: 0;
+                            }
+                            .title {
+                                text-align: center;
+                                font-size: 28px;
+                                margin-bottom: 20px;
+                                color: #333;
+                            }
+                            .image-container {
+                                text-align: center;
+                                margin-bottom: 30px;
+                            }
+                            .image-container img {
+                                max-width: 100%;
+                                height: auto;
+                                border-radius: 10px;
+                                box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+                            }
+                            .words-title {
+                                font-size: 24px;
+                                margin-bottom: 20px;
+                                color: #333;
+                            }
+                            .category-title {
+                                font-size: 20px;
+                                color: #666;
+                                margin: 30px 0 15px 10px;
+                                border-left: 3px solid #667eea;
+                                padding-left: 10px;
+                            }
+                            .words-grid {
+                                display: grid;
+                                grid-template-columns: repeat(4, 1fr);
+                                gap: 15px;
+                                margin-bottom: 20px;
+                            }
+                            .word-card {
+                                background: white;
+                                border: 2px solid #e0e0e0;
+                                border-radius: 12px;
+                                padding: 15px;
+                                text-align: center;
+                                box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+                            }
+                            .word-pinyin {
+                                font-size: 14px;
+                                color: #667eea;
+                                font-weight: bold;
+                                margin-bottom: 5px;
+                            }
+                            .word-hanzi {
+                                font-size: 24px;
+                                color: #333;
+                                font-weight: bold;
+                            }
+                            @media print {
+                                body { margin: 0; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <h1 class="title">🎉 生成的识字小报</h1>
+                        <div class="image-container">
+                            <img src="${img.src}" alt="识字小报" id="exportImage">
+                        </div>
+                        <h2 class="words-title">🔊 点击词汇听发音</h2>
+                        ${getWordsHTML()}
+                    </body>
+                    </html>
+                `;
+
+                // 写入内容
+                printWindow.document.write(exportContent);
+                printWindow.document.close();
+
+                // 等待图片加载
+                await new Promise(resolve => {
+                    const imgEl = printWindow.document.getElementById('exportImage');
+                    if (imgEl.complete) {
+                        resolve();
+                    } else {
+                        imgEl.onload = resolve;
+                        imgEl.onerror = resolve;
+                    }
+                });
+
+                // 根据格式执行不同的导出
+                if (format.toLowerCase() === 'pdf') {
+                    // PDF使用浏览器打印功能
+                    setTimeout(() => {
+                        printWindow.print();
+                        printWindow.close();
+                    }, 500);
+                    alert('请选择"保存为PDF"选项');
+                } else {
+                    // 其他格式，提示用户右键保存
+                    const formatName = format.toUpperCase();
+                    if (format === 'bmp') {
+                        alert('导出窗口已打开，请右键点击图片，选择"图片另存为"，保存为PNG格式（浏览器不支持BMP）');
+                    } else {
+                        alert(`导出窗口已打开，请右键点击图片，选择"图片另存为"，保存为${formatName}格式`);
+                    }
+                }
+
+            } catch (error) {
+                console.error('Export error:', error);
+                showError('导出失败：' + error.message);
+            } finally {
+                // 恢复状态
+                exportSection.style.display = originalDisplay;
+                if (!wordsVisible) {
+                    wordsSection.style.display = 'none';
+                }
+
+                // 恢复按钮状态
+                setTimeout(() => {
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
+                }, 2000);
+            }
+        }
+
+        // 获取词汇的HTML
+        function getWordsHTML() {
+            let html = '';
+            const categories = [
+                { title: '核心角色与设施', id: 'coreWordsGrid' },
+                { title: '常见物品/工具', id: 'itemsWordsGrid' },
+                { title: '环境与装饰', id: 'envWordsGrid' }
+            ];
+
+            for (const cat of categories) {
+                const grid = document.getElementById(cat.id);
+                if (grid && grid.children.length > 0) {
+                    html += `<h3 class="category-title">${cat.title}</h3>`;
+                    html += '<div class="words-grid">';
+
+                    Array.from(grid.children).forEach(card => {
+                        const pinyin = card.querySelector('.word-pinyin')?.textContent || '';
+                        const hanzi = card.querySelector('.word-hanzi')?.textContent || '';
+                        html += `
+                            <div class="word-card">
+                                <div class="word-pinyin">${pinyin}</div>
+                                <div class="word-hanzi">${hanzi}</div>
+                            </div>
+                        `;
+                    });
+
+                    html += '</div>';
+                }
+            }
+
+            return html;
+        }
+
+        // 将图片转换为base64
+        function convertImageToBase64(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'Anonymous';
+
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+
+                img.onerror = function() {
+                    reject(new Error('图片加载失败'));
+                };
+
+                img.src = url;
+            });
+        }
+
+        // 导出为PNG
+        async function exportAsPng(node, fileName) {
+            try {
+                const dataUrl = await domtoimage.toPng(node, {
+                    quality: 1,
+                    width: 800,
+                    height: node.scrollHeight,
+                    style: {
+                        transform: 'scale(1)',
+                        transformOrigin: 'top left'
+                    }
+                });
+
+                downloadDataUrl(dataUrl, fileName);
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // 导出为JPG
+        async function exportAsJpg(node, fileName) {
+            try {
+                const dataUrl = await domtoimage.toJpeg(node, {
+                    quality: 0.9,
+                    width: 800,
+                    height: node.scrollHeight,
+                    style: {
+                        transform: 'scale(1)',
+                        transformOrigin: 'top left',
+                        backgroundColor: 'white'
+                    }
+                });
+
+                downloadDataUrl(dataUrl, fileName);
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // 下载Data URL
+        function downloadDataUrl(dataUrl, fileName) {
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = dataUrl;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 加载dom-to-image库
+        function loadDomToImage() {
+            return new Promise((resolve, reject) => {
+                // 检查是否已加载
+                if (window.domtoimage) {
+                    resolve();
+                    return;
+                }
+
+                // 加载dom-to-image库
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/dom-to-image@2.6.0/dist/dom-to-image.min.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // 加载html2canvas库（备用）
+        function loadHtml2Canvas() {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // 使用Canvas导出图片
+        function exportImageUsingCanvas(img, format) {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                // 创建新的图片对象
+                const image = new Image();
+
+                // 处理跨域问题
+                image.crossOrigin = 'anonymous';
+
+                image.onload = function() {
+                    // 设置canvas尺寸
+                    canvas.width = image.naturalWidth || image.width;
+                    canvas.height = image.naturalHeight || image.height;
+
+                    // 绘制图片
+                    ctx.drawImage(image, 0, 0);
+
+                    // 设置质量和格式
+                    let mimeType;
+                    let quality = 1;
+                    let fileName = '识字小报';
+
+                    switch(format.toLowerCase()) {
+                        case 'png':
+                            mimeType = 'image/png';
+                            fileName += '.png';
+                            break;
+                        case 'jpg':
+                        case 'jpeg':
+                            mimeType = 'image/jpeg';
+                            fileName += '.jpg';
+                            quality = 0.9;
+                            break;
+                        case 'bmp':
+                            // Canvas不支持BMP，使用PNG替代
+                            mimeType = 'image/png';
+                            fileName += '.png';
+                            alert('注意：由于浏览器限制，BMP格式将以PNG格式导出');
+                            break;
+                        default:
+                            mimeType = 'image/png';
+                            fileName += '.png';
+                    }
+
+                    // 导出图片
+                    canvas.toBlob(function(blob) {
+                        if (!blob) {
+                            throw new Error('图片导出失败');
+                        }
+
+                        // 创建下载链接
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = fileName;
+                        a.style.display = 'none';
+
+                        // 触发下载
+                        document.body.appendChild(a);
+                        a.click();
+
+                        // 清理
+                        setTimeout(() => {
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                        }, 100);
+
+                    }, mimeType, quality);
+                };
+
+                image.onerror = function() {
+                    // 如果Canvas方法也失败，使用备用方案
+                    fallbackExport(img, format);
+                };
+
+                // 开始加载图片
+                image.src = img.src;
+
+            } catch (error) {
+                console.error('Canvas export error:', error);
+                fallbackExport(img, format);
+            }
+        }
+
+        // 备用导出方案
+        function fallbackExport(img, format) {
+            // 在新窗口打开图片，提示用户手动保存
+            const newWindow = window.open(img.src, '_blank');
+            if (newWindow) {
+                let formatName = format.toUpperCase();
+                alert(`正在新窗口打开图片，请手动保存：\n\n1. 右键点击图片\n2. 选择"图片另存为"\n3. 保存为${formatName}格式\n\n提示：如果浏览器不支持${formatName}，可以选择PNG格式`);
+            } else {
+                showError('无法打开新窗口，请检查浏览器弹窗设置');
+            }
+        }
+
+        // 导出PDF功能 - 简化版
+        async function exportPDF() {
+            // 直接调用exportImage，传入pdf格式
+            await exportImage('pdf');
+        }
+
+        // 加载jsPDF库
+        function loadJsPDF() {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // 等待图片加载完成
+        function waitForImageLoad(img) {
+            return new Promise((resolve, reject) => {
+                if (img.complete && img.naturalHeight !== 0) {
+                    // 图片已经加载完成
+                    resolve();
+                } else {
+                    // 等待图片加载
+                    img.onload = () => resolve();
+                    img.onerror = () => reject(new Error('图片加载失败'));
+
+                    // 如果图片是外部URL，需要设置crossOrigin
+                    if (img.src.startsWith('http')) {
+                        // 创建新的Image对象来加载
+                        const tempImg = new Image();
+                        tempImg.crossOrigin = 'anonymous';
+                        tempImg.onload = () => {
+                            // 将图片转换为base64，避免跨域问题
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = tempImg.naturalWidth;
+                            canvas.height = tempImg.naturalHeight;
+                            ctx.drawImage(tempImg, 0, 0);
+                            img.src = canvas.toDataURL();
+                            img.onload = () => resolve();
+                        };
+                        tempImg.onerror = () => reject(new Error('图片加载失败'));
+                        tempImg.src = img.src;
+                    }
+                }
+            });
+        }
+
+        // 页面加载时初始化（已在上面的DOMContentLoaded中实现）
+    </script>
+</body>
+</html>
